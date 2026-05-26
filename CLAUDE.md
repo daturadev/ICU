@@ -86,14 +86,30 @@ Frontend parses these via a `ReadableStream` reader in `hooks/useSearch.js` and 
 
 ### Frontend (`frontend/src/`)
 
+The frontend supports **multiple linked investigations** with parent → child pivot relationships. State lives in Zustand with localStorage persistence.
+
 | Path | Role |
 |---|---|
-| `store/investigationStore.js` | Zustand store — all SSE event handlers, per-module result state |
-| `hooks/useSearch.js` | Calls `POST /api/v1/search`, drives SSE reader loop, dispatches to store, navigates to `/results` |
-| `utils/queryDetector.js` | Client-side query type detection (mirrors backend logic) |
-| `pages/Home.jsx` | Landing page with `SearchBar`, capability grid, example queries |
-| `pages/Results.jsx` | Streaming results page — progress bar, `ResultCard` per module, JSON export |
-| `components/ResultCard.jsx` | Expandable card with parsed view + raw JSON toggle + copy button |
+| `store/investigationStore.js` | Zustand store w/ persist middleware. Map of `investigations[id]` keyed by ID, each with own modules/progress/streamStatus. Tracks `currentId`, `historyOrder`, `recursive` config (depth/breadth/visited set). |
+| `hooks/useSearch.js` | `runSearch(query, type, {parentId, parentEntity})` creates an investigation, streams SSE into per-ID handlers, optionally recurses on completion. `pivot(entity, fromId)` is the entity-click shortcut. |
+| `utils/entityExtractor.js` | Recursive walk of any module data → `[{type, value, source, field}]`. `aggregateEntities()` dedupes by `type:value`. `entityToQueryType()` maps entity → query type for pivoting. |
+| `utils/queryDetector.js` | Client-side type detection (mirrors backend `detect_query_type`). |
+| `pages/Home.jsx` | Hero search + recursive mode controls + recent investigations + capability grid. |
+| `pages/Results.jsx` | 3-column layout: results stream (left), `EntityPanel` + `RecursiveControls` (right sticky sidebar). |
+| `pages/Graph.jsx` | Full investigation-tree visualization with per-node stats (module count, entity count, duration). |
+| `pages/About.jsx` | Project overview + how-to-run reference. |
+| `components/Layout.jsx` | Header nav + `Sidebar` (history) for non-home pages. |
+| `components/Sidebar.jsx` | Investigation history tree with parent → child indentation; click to switch current investigation. |
+| `components/EntityPanel.jsx` | Right sidebar on Results — discovered entities grouped by type, filterable, with pivot/recurse actions. |
+| `components/EntityBadge.jsx` | Single clickable entity → pivot. Exports `TYPE_META` color map. |
+| `components/RecursiveControls.jsx` | Toggle + depth/breadth selectors for auto-pivot mode. |
+| `components/ResultCard.jsx` | Expandable card with parsed view + raw JSON toggle + copy button. |
+
+### Entity Extraction & Recursive Pivot
+
+When SSE delivers a `module_result`, `onModuleResult()` calls `extractEntities(payload.data)` to scan the nested data for emails/IPs/domains/phones/URLs. These are stored on the module result and aggregated for display in `EntityPanel`. Clicking an entity (or enabling recursive mode) calls `pivot()` which `createInvestigation(..., parentId=currentId)` — the new investigation appears as a child node in the sidebar and graph.
+
+Recursive auto-pivot (`maybeRecurse` in `useSearch.js`): after `done`, picks the top `recursive.breadth` unvisited entities, launches child investigations sequentially, and recurses until `recursive.depth` is reached. Visited entities are tracked in `recursive.visited` to prevent loops.
 
 ## API Keys
 
