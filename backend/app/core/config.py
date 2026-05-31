@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     dehashed_api_key: str = ""
     intelx_api_key: str = ""
     ipinfo_token: str = ""
+    virustotal_api_key: str = ""
+    urlscan_api_key: str = ""
+    numverify_api_key: str = ""
 
     request_timeout: int = 12
     username_check_timeout: int = 6

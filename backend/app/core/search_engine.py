@@ -21,6 +21,8 @@ from app.modules.email_validation import EmailValidationModule
 from app.modules.gravatar import GravatarModule
 from app.modules.hibp import HIBPModule
 from app.modules.http_headers import HTTPHeadersModule
+from app.modules.hunter_io import HunterIOModule
+from app.modules.intelx import IntelXModule
 from app.modules.ip_geolocation import IPGeolocationModule
 from app.modules.phone_lookup import PhoneLookupModule
 from app.modules.reverse_ip import ReverseIPModule
@@ -28,7 +30,10 @@ from app.modules.search_dorking import SearchDorkingModule
 from app.modules.shodan_ip import ShodanIPModule
 from app.modules.ssl_certificate import SSLCertificateModule
 from app.modules.subdomain_enum import SubdomainEnumModule
+from app.modules.urlscan_io import URLScanModule
 from app.modules.username_checker import UsernameCheckerModule
+from app.modules.virustotal import VirusTotalModule
+from app.modules.wayback_machine import WaybackMachineModule
 from app.modules.whois_lookup import WhoisModule
 
 ALL_MODULES: list[BaseModule] = [
@@ -36,12 +41,17 @@ ALL_MODULES: list[BaseModule] = [
     GravatarModule(),
     HIBPModule(),
     DehashedModule(),
+    IntelXModule(),
+    HunterIOModule(),
     UsernameCheckerModule(),
     WhoisModule(),
     DNSRecordsModule(),
     SSLCertificateModule(),
     HTTPHeadersModule(),
     SubdomainEnumModule(),
+    WaybackMachineModule(),
+    URLScanModule(),
+    VirusTotalModule(),
     IPGeolocationModule(),
     ReverseIPModule(),
     ShodanIPModule(),

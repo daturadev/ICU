@@ -10,8 +10,12 @@ ICU routes a single query — email, username, IP, domain, phone, or full name �
 
 - **Live SSE streaming** — module results arrive as they complete, no waiting on the slowest source
 - **Auto query-type detection** — distinguishes email / IP / domain / phone / username / name client-side and server-side
-- **One-click pivot** — every discovered entity (email, IP, domain, username, phone, URL) becomes a clickable handle to launch a new linked investigation
-- **Recursive investigations** — configurable depth (1-3) × breadth (2-10) auto-pivots on findings, building an investigation graph
+- **21 concurrent OSINT modules** — breach, email, username, domain, IP, phone, threat intel, OSINT
+- **One-click pivot** — every discovered entity becomes a clickable handle to launch a linked sub-investigation
+- **Recursive investigations** — configurable depth (1-3) × breadth (2-10) auto-pivots, building an investigation graph
+- **Batch investigation** — investigate up to 50 targets at once via CSV upload or manual entry; JSON export
+- **HTML report generation** — professionally styled, printable investigation reports (browser → PDF)
+- **Threat intelligence** — VirusTotal multi-engine analysis, URLScan.io visual scans, Intelligence X dark web/breach search
 - **Investigation graph** — visual tree of all queries with parent → child pivot relationships
 - **Persistent history** — investigations survive page reloads via localStorage; navigate between past sessions
 - **JSON export** — full session data including discovered entities, ready for downstream tooling
@@ -78,10 +82,13 @@ All keys go in `backend/.env`. **All keys are optional** — modules without the
 | `SHODAN_API_KEY` | Shodan full API | Paid | Falls back to free InternetDB tier |
 | `ABUSEIPDB_API_KEY` | AbuseIPDB | 1000 req/day free | Skipped |
 | `IPINFO_TOKEN` | IPInfo augmentation | 50k req/month free | IP geo uses ip-api.com only |
-| `HUNTER_API_KEY` | Hunter.io (reserved) | 25 req/month free | n/a |
+| `HUNTER_API_KEY` | Hunter.io domain/email search | 25 req/month free | Skipped |
+| `VIRUSTOTAL_API_KEY` | VirusTotal threat intel | 500 req/day free | Skipped |
+| `URLSCAN_API_KEY` | URLScan.io website analysis | 100 scans/day free; works without key for searches | Optional (search without key) |
+| `INTELX_API_KEY` | Intelligence X dark web/breach | Paid | Skipped |
 
 Modules requiring **no keys at all** (work out of the box):
-Email Validation · Gravatar · Username Search (50+ sites) · WHOIS · DNS · SSL · HTTP Headers · Subdomain Enumeration · IP Geolocation · Reverse IP/ASN · Shodan InternetDB · Phone Intelligence · DuckDuckGo Dorking
+Email Validation · Gravatar · Username Search (50+ sites) · WHOIS · DNS · SSL · HTTP Headers · Subdomain Enumeration · IP Geolocation · Reverse IP/ASN · Shodan InternetDB · Phone Intelligence · DuckDuckGo Dorking · Wayback Machine · URLScan.io (search mode)
 
 ---
 
@@ -135,12 +142,17 @@ modules/
   ssl_certificate.py     Certificate CN, SANs, issuer, validity dates
   http_headers.py        Security header audit (HSTS, CSP, X-Frame, etc.)
   subdomain_enum.py      crt.sh certificate transparency log query
+  wayback_machine.py     Wayback Machine CDX API — snapshot history
+  urlscan_io.py          URLScan.io — website screenshot + threat verdict
+  virustotal.py          VirusTotal — multi-engine threat analysis
   ip_geolocation.py      ip-api.com geo + IPInfo augmentation
   reverse_ip.py          rDNS + BGP/ASN via bgpview.io
   shodan_ip.py           Shodan InternetDB (free) → full API fallback
   abuseipdb.py           AbuseIPDB confidence score + recent reports
   phone_lookup.py        libphonenumber: format/carrier/region/timezone
   search_dorking.py      DuckDuckGo dorking with per-type query templates
+  hunter_io.py           Hunter.io domain email discovery + email verifier
+  intelx.py             Intelligence X — dark web / breach / paste search
 ```
 
 ### Frontend (`frontend/src/`)
@@ -172,6 +184,7 @@ pages/
   Results.jsx            3-column: results main + sticky entities sidebar
   Graph.jsx              Full investigation tree visualization with stats
   About.jsx              Project overview + how-to-run reference
+  Batch.jsx              Batch investigation — up to 50 targets, CSV import, JSON export
 ```
 
 ### SSE Streaming Contract
@@ -195,6 +208,19 @@ data: { total_modules, successful, failed, duration }
 ```
 
 The frontend parses these in `hooks/useSearch.js` via a `ReadableStream` reader and routes each to a per-investigation handler in the Zustand store.
+
+### Additional API Endpoints
+
+```
+POST /api/v1/batch    { queries: [{query, query_type}] }   → text/event-stream
+  ↓ Streams batch_start → target_start → module_result/error/skipped
+    → target_progress → target_done → batch_done
+  Supports up to 50 targets, runs investigations sequentially.
+
+POST /api/v1/report   { investigation: <investigation object> }  → text/html
+  Returns a self-contained, printable HTML report of the investigation.
+  Can be opened in browser and printed to PDF.
+```
 
 ### Recursive Investigation Flow
 

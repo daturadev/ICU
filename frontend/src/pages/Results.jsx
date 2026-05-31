@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Download, ChevronUp } from 'lucide-react'
+import { Download, ChevronUp, FileText } from 'lucide-react'
 import {
   useInvestigationStore,
   selectCurrent,
@@ -67,6 +67,26 @@ export default function Results() {
 
   const onPivot = (entity) => pivot(entity, current.id)
 
+  const downloadReport = async () => {
+    try {
+      const resp = await fetch('/api/v1/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ investigation: current }),
+      })
+      const html = await resp.text()
+      const blob = new Blob([html], { type: 'text/html' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `icu-report-${current.query.replace(/[^a-z0-9]/gi, '_')}-${Date.now()}.html`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      console.error('Report generation failed:', err)
+    }
+  }
+
   const onPivotAll = async () => {
     // Sequential to avoid hammering downstream APIs
     for (const e of entities.slice(0, 5)) {
@@ -106,6 +126,16 @@ export default function Results() {
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                onClick={downloadReport}
+                disabled={current.streamStatus !== 'done'}
+                className="flex items-center gap-2 text-xs font-mono px-3 py-2 rounded border border-border text-muted
+                           hover:border-accent hover:text-accent transition-colors
+                           disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                Report
+              </button>
               <button
                 onClick={exportResults}
                 disabled={current.streamStatus !== 'done'}

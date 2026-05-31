@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Eye, Menu, Network } from 'lucide-react'
+import { Eye, Menu, Network, Layers } from 'lucide-react'
 import Sidebar from './Sidebar'
 import { useInvestigationStore } from '../store/investigationStore'
 
@@ -39,6 +39,17 @@ export default function Layout({ children }) {
 
           <nav className="flex items-center gap-1 sm:gap-3 text-sm">
             <Link
+              to="/batch"
+              className={`flex items-center gap-1.5 px-2 py-1 rounded font-mono text-xs transition-colors ${
+                location.pathname === '/batch'
+                  ? 'text-accent bg-accent/10'
+                  : 'text-muted hover:text-gray-200'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Batch</span>
+            </Link>
+            <Link
               to="/graph"
               className={`flex items-center gap-1.5 px-2 py-1 rounded font-mono text-xs transition-colors ${
                 location.pathname === '/graph'
@@ -62,7 +73,7 @@ export default function Layout({ children }) {
             >
               About
             </Link>
-            <span className="font-mono text-xs text-border select-none hidden md:inline ml-2">v1.0.0</span>
+            <span className="font-mono text-xs text-border select-none hidden md:inline ml-2">v1.1.0</span>
           </nav>
         </div>
       </header>
