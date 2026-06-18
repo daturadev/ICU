@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ICU — I See You · OSINT Platform</title>
+  <meta name="description" content="Open-source intelligence aggregation with recursive pivot. 21 concurrent modules, live SSE streaming, batch investigations, and threat intelligence." />
+  <meta property="og:title" content="ICU — I See You · OSINT Platform" />
+  <meta property="og:description" content="21-module OSINT aggregator with recursive entity pivoting, batch mode, threat intel, and HTML reports." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --surface: #0d0d14;
+      --panel:   #12121c;
+      --border:  #1e1e2e;
+      --muted:   #475569;
+      --gray:    #94a3b8;
+      --light:   #e2e8f0;
+      --accent:  #22d3ee;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger:  #f87171;
+      --purple:  #a78bfa;
+      --orange:  #fb923c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--surface);
+      color: var(--light);
+      font-family: 'Courier New', Courier, monospace;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Layout ── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(13,13,20,0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 0;
+    }
+    nav .inner {
+      max-width: 1100px; margin: 0 auto; padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: conic-gradient(var(--accent), var(--purple), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 900; color: var(--surface);
+      animation: spin-slow 8s linear infinite;
+    }
+    @keyframes spin-slow { to { transform: rotate(360deg); } }
+    .logo-text { font-size: 18px; font-weight: 900; letter-spacing: 4px; color: var(--light); }
+    .logo-sub  { font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-top: 1px; }
+    nav a.btn {
+      font-size: 12px; padding: 7px 16px; border-radius: 5px;
+      border: 1px solid var(--accent); color: var(--accent);
+      transition: background .15s;
+    }
+    nav a.btn:hover { background: rgba(34,211,238,.1); text-decoration: none; }
+
+    /* ── Hero ── */
+    .hero {
+      padding: 90px 0 70px;
+      text-align: center;
+      background: radial-gradient(ellipse 900px 500px at 50% 0%, rgba(34,211,238,.07) 0%, transparent 70%);
+      position: relative;
+    }
+    .hero-badge {
+      display: inline-block;
+      font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--accent); border: 1px solid rgba(34,211,238,.3);
+      padding: 4px 14px; border-radius: 20px; margin-bottom: 28px;
+      background: rgba(34,211,238,.05);
+    }
+    .hero h1 {
+      font-size: clamp(52px, 10vw, 96px);
+      font-weight: 900; letter-spacing: 16px;
+      color: var(--light);
+      text-shadow: 0 0 60px rgba(34,211,238,.25);
+      margin-bottom: 8px;
+    }
+    .hero-sub {
+      font-size: 18px; color: var(--gray); letter-spacing: 2px; margin-bottom: 12px;
+    }
+    .hero-desc {
+      font-size: 14px; color: var(--muted); max-width: 580px;
+      margin: 0 auto 40px; line-height: 1.8;
+    }
+    .hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent); color: var(--surface);
+      font-family: monospace; font-weight: 700; font-size: 13px;
+      padding: 11px 26px; border-radius: 6px;
+      transition: box-shadow .2s, transform .15s;
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 24px rgba(34,211,238,.4);
+      transform: translateY(-1px);
+      text-decoration: none;
+    }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid var(--border); color: var(--gray);
+      font-family: monospace; font-size: 13px;
+      padding: 11px 26px; border-radius: 6px;
+      transition: border-color .2s, color .2s;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+
+    /* ── Terminal ── */
+    .terminal-wrap { padding: 0 0 60px; }
+    .terminal {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+      max-width: 760px; margin: 0 auto;
+      box-shadow: 0 24px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(34,211,238,.05);
+    }
+    .terminal-bar {
+      background: #0a0a12; padding: 10px 16px;
+      display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; } .dot-y { background: #ffbd2e; } .dot-g { background: #28ca41; }
+    .terminal-title { font-size: 11px; color: var(--muted); flex: 1; text-align: center; }
+    .terminal-body { padding: 20px 24px; font-size: 13px; line-height: 1.9; }
+    .t-prompt { color: var(--accent); }
+    .t-cmd    { color: var(--light); }
+    .t-out    { color: var(--gray); }
+    .t-key    { color: var(--purple); }
+    .t-val    { color: var(--success); }
+    .t-warn   { color: var(--warning); }
+    .t-err    { color: var(--danger); }
+    .t-skip   { color: var(--muted); }
+    .cursor   { display: inline-block; width: 8px; height: 14px; background: var(--accent); animation: blink .9s step-end infinite; vertical-align: text-bottom; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      background: var(--panel); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      padding: 28px 0;
+    }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 2px;
+    }
+    .stat {
+      text-align: center; padding: 16px;
+      border-right: 1px solid var(--border);
+    }
+    .stat:last-child { border-right: none; }
+    .stat-num { font-size: 36px; font-weight: 900; color: var(--accent); line-height: 1; }
+    .stat-label { font-size: 10px; color: var(--muted); margin-top: 6px; letter-spacing: 2px; text-transform: uppercase; }
+
+    /* ── Section titles ── */
+    section { padding: 72px 0; }
+    .section-label {
+      font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: clamp(22px, 4vw, 32px); font-weight: 900;
+      color: var(--light); margin-bottom: 12px;
+    }
+    .section-desc { font-size: 14px; color: var(--muted); max-width: 560px; line-height: 1.8; }
+
+    /* ── Features grid ── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px; margin-top: 48px;
+    }
+    .feature-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 24px;
+      transition: border-color .2s, transform .2s;
+    }
+    .feature-card:hover { border-color: rgba(34,211,238,.35); transform: translateY(-2px); }
+    .feature-icon {
+      width: 38px; height: 38px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; margin-bottom: 16px;
+    }
+    .feature-title { font-size: 14px; font-weight: 700; color: var(--light); margin-bottom: 8px; }
+    .feature-desc  { font-size: 12px; color: var(--muted); line-height: 1.7; }
+
+    /* ── Module matrix ── */
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px; margin-top: 40px;
+    }
+    .module-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .module-name { font-size: 12px; font-weight: 700; color: var(--light); }
+    .module-cat  { font-size: 10px; letter-spacing: 1px; }
+    .module-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tag {
+      font-size: 9px; letter-spacing: 1px; text-transform: uppercase;
+      padding: 2px 6px; border-radius: 3px; border: 1px solid;
+    }
+    .tag-breach   { color: var(--danger);  border-color: rgba(248,113,113,.3); background: rgba(248,113,113,.06); }
+    .tag-email    { color: var(--accent);  border-color: rgba(34,211,238,.3);  background: rgba(34,211,238,.06);  }
+    .tag-domain   { color: var(--purple);  border-color: rgba(167,139,250,.3); background: rgba(167,139,250,.06); }
+    .tag-ip       { color: var(--warning); border-color: rgba(251,191,36,.3);  background: rgba(251,191,36,.06);  }
+    .tag-username { color: var(--orange);  border-color: rgba(251,146,60,.3);  background: rgba(251,146,60,.06);  }
+    .tag-osint    { color: var(--success); border-color: rgba(52,211,153,.3);  background: rgba(52,211,153,.06);  }
+    .tag-phone    { color: #60a5fa;        border-color: rgba(96,165,250,.3);  background: rgba(96,165,250,.06);  }
+    .tag-threat   { color: #fb7185;        border-color: rgba(251,113,133,.3); background: rgba(251,113,133,.06); }
+    .tag-name     { color: var(--gray);    border-color: rgba(148,163,184,.3); background: rgba(148,163,184,.06); }
+    .key-badge {
+      font-size: 9px; padding: 1px 6px; border-radius: 3px;
+      background: rgba(34,211,238,.08); color: var(--accent); border: 1px solid rgba(34,211,238,.2);
+    }
+    .free-badge {
+      font-size: 9px; padding: 1px 6px; border-radius: 3px;
+      background: rgba(52,211,153,.08); color: var(--success); border: 1px solid rgba(52,211,153,.2);
+    }
+
+    /* ── Architecture flow ── */
+    .arch-flow {
+      display: flex; align-items: stretch; gap: 0;
+      margin-top: 48px; overflow-x: auto;
+    }
+    .arch-step {
+      flex: 1; min-width: 160px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 0; padding: 24px 20px;
+      text-align: center; position: relative;
+    }
+    .arch-step:first-child { border-radius: 10px 0 0 10px; }
+    .arch-step:last-child  { border-radius: 0 10px 10px 0; }
+    .arch-step + .arch-step { border-left: none; }
+    .arch-step::after {
+      content: '→';
+      position: absolute; right: -14px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent); font-size: 18px; z-index: 2;
+    }
+    .arch-step:last-child::after { display: none; }
+    .arch-num {
+      font-size: 28px; font-weight: 900; color: rgba(34,211,238,.15);
+      line-height: 1; margin-bottom: 8px;
+    }
+    .arch-title { font-size: 12px; font-weight: 700; color: var(--light); margin-bottom: 6px; }
+    .arch-desc  { font-size: 11px; color: var(--muted); line-height: 1.6; }
+
+    /* ── Roadmap ── */
+    .roadmap-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px; margin-top: 40px;
+    }
+    .roadmap-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px 22px;
+    }
+    .roadmap-phase {
+      font-size: 9px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 14px;
+    }
+    .roadmap-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 6px 0; border-bottom: 1px solid var(--border);
+      font-size: 12px; color: var(--gray);
+    }
+    .roadmap-item:last-child { border-bottom: none; }
+    .check { color: var(--success); flex-shrink: 0; }
+    .todo  { color: var(--border);  flex-shrink: 0; }
+
+    /* ── SSE contract ── */
+    .sse-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 28px 32px; margin-top: 40px;
+      font-size: 12px; line-height: 2;
+    }
+    .sse-event { color: var(--purple); }
+    .sse-data  { color: var(--gray);   }
+    .sse-arrow { color: var(--muted);  }
+
+    /* ── CTA ── */
+    .cta-section {
+      text-align: center; padding: 80px 0;
+      background: radial-gradient(ellipse 800px 300px at 50% 100%, rgba(34,211,238,.06) 0%, transparent 70%);
+    }
+    .cta-section h2 { font-size: 32px; font-weight: 900; color: var(--light); margin-bottom: 14px; }
+    .cta-section p  { font-size: 14px; color: var(--muted); margin-bottom: 36px; }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0; text-align: center;
+      font-size: 11px; color: var(--muted);
+    }
+    footer span { color: var(--accent); }
+
+    /* ── Divider ── */
+    .divider { height: 1px; background: var(--border); }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .arch-flow { flex-direction: column; }
+      .arch-step { border-radius: 0 !important; border-left: 1px solid var(--border) !important; }
+      .arch-step::after { content: '↓'; right: 50%; bottom: -18px; top: auto; transform: translateX(50%); }
+      .arch-step:last-child::after { display: none; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .stat { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Nav ── -->
+<nav>
+  <div class="inner">
+    <div class="logo">
+      <div class="logo-icon">👁</div>
+      <div>
+        <div class="logo-text">ICU</div>
+        <div class="logo-sub">I See You</div>
+      </div>
+    </div>
+    <a href="https://github.com/daturadev/ICU" class="btn">View on GitHub →</a>
+  </div>
+</nav>
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge">Academic / PoC · Open Source · v1.1.0</div>
+    <h1>ICU</h1>
+    <p class="hero-sub">I &nbsp; See &nbsp; You</p>
+    <p class="hero-desc">
+      Open-source intelligence aggregation with recursive entity pivot.
+      Route a single identifier across 21 concurrent modules and watch
+      results stream live — then follow every discovered entity deeper.
+    </p>
+    <div class="hero-actions">
+      <a href="https://github.com/daturadev/ICU" class="btn-primary">
+        ★ &nbsp;Star on GitHub
+      </a>
+      <a href="https://github.com/daturadev/ICU#quick-start" class="btn-ghost">
+        Quick Start ↓
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Terminal ── -->
+<div class="terminal-wrap">
+  <div class="container">
+    <div class="terminal">
+      <div class="terminal-bar">
+        <span class="dot dot-r"></span>
+        <span class="dot dot-y"></span>
+        <span class="dot dot-g"></span>
+        <span class="terminal-title">icu — bash — 80×24</span>
+      </div>
+      <div class="terminal-body">
+        <div><span class="t-prompt">$</span> <span class="t-cmd">curl -X POST localhost:8000/api/v1/search \</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="t-cmd">-d '{"query": "target@example.com", "query_type": "auto"}'</span></div>
+        <br/>
+        <div><span class="t-key">event:</span> <span class="t-val">session_start</span></div>
+        <div><span class="t-key">data:</span> <span class="t-out">{"detected_type": "email", "module_count": 13}</span></div>
+        <br/>
+        <div><span class="t-key">event:</span> <span class="t-val">module_result</span></div>
+        <div><span class="t-key">data:</span> <span class="t-out">{"module": "Email Validation", "status": "success",</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="t-out">"data": {"valid": true, "mx_records": ["mx1.example.com"],</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="t-out">"disposable": false, "role_account": false}, "duration": 0.21}</span></div>
+        <br/>
+        <div><span class="t-key">event:</span> <span class="t-val">module_result</span></div>
+        <div><span class="t-key">data:</span> <span class="t-out">{"module": "HaveIBeenPwned", "status": "success",</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="t-out">"data": {"breached": true, "breach_count": 4}, "duration": 0.88}</span></div>
+        <br/>
+        <div><span class="t-key">event:</span> <span class="t-val">module_result</span></div>
+        <div><span class="t-key">data:</span> <span class="t-out">{"module": "VirusTotal", "status": "success",</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="t-out">"data": {"threat_level": "clean", "reputation": 14}, "duration": 1.12}</span></div>
+        <br/>
+        <div><span class="t-key">event:</span> <span class="t-warn">module_skipped</span></div>
+        <div><span class="t-key">data:</span> <span class="t-skip">{"module": "Intelligence X", "error": "INTELX_API_KEY not configured"}</span></div>
+        <br/>
+        <div><span class="t-key">event:</span> <span class="t-val">done</span></div>
+        <div><span class="t-key">data:</span> <span class="t-out">{"total_modules": 13, "successful": 11, "duration": 3.47}</span></div>
+        <br/>
+        <div><span class="t-prompt">$</span> <span class="cursor"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Stats ── -->
+<div class="stats-bar">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-num">21</div>
+        <div class="stat-label">OSINT Modules</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">6</div>
+        <div class="stat-label">Query Types</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">50+</div>
+        <div class="stat-label">Username Platforms</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">50</div>
+        <div class="stat-label">Batch Targets</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">3×</div>
+        <div class="stat-label">Recursive Depth</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">0</div>
+        <div class="stat-label">Required API Keys</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Features ── -->
+<section>
+  <div class="container">
+    <div class="section-label">// capabilities</div>
+    <div class="section-title">Everything in one investigation.</div>
+    <p class="section-desc">
+      ICU streams results from all applicable modules concurrently — no waiting for the slowest source.
+      Every entity in every result is a clickable pivot to a new linked investigation.
+    </p>
+
+    <div class="features-grid">
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(34,211,238,.1)">⚡</div>
+        <div class="feature-title">Live SSE Streaming</div>
+        <div class="feature-desc">Module results push to the UI as they complete via Server-Sent Events. No waiting, no polling — results appear in sub-second increments.</div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(167,139,250,.1)">🔗</div>
+        <div class="feature-title">One-Click Entity Pivot</div>
+        <div class="feature-desc">Every email, IP, domain, username, and phone number found anywhere in any module result becomes a clickable handle to launch a new linked sub-investigation.</div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(52,211,153,.1)">🌀</div>
+        <div class="feature-title">Recursive Investigations</div>
+        <div class="feature-desc">Toggle recursive mode and ICU walks the entity graph automatically. Configure depth (1–3) and breadth (2–10). Visited entities are deduplicated to prevent loops.</div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(251,113,133,.1)">🛡</div>
+        <div class="feature-title">Threat Intelligence</div>
+        <div class="feature-desc">VirusTotal multi-engine analysis, URLScan.io website screenshots and threat verdicts, Intelligence X dark web and breach search — all integrated as first-class modules.</div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(251,191,36,.1)">📦</div>
+        <div class="feature-title">Batch Investigation</div>
+        <div class="feature-desc">Upload a CSV or enter up to 50 targets manually. ICU runs each through all applicable modules sequentially, streaming live results per target with a JSON export when done.</div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(251,146,60,.1)">📄</div>
+        <div class="feature-title">HTML Report Generation</div>
+        <div class="feature-desc">One-click branded investigation reports. The backend generates a self-contained HTML document with all module results formatted for readability — print to PDF from the browser.</div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(96,165,250,.1)">🌐</div>
+        <div class="feature-title">Investigation Graph</div>
+        <div class="feature-desc">The /graph page renders the full parent → child pivot tree with module counts, entity counts, and durations at each node. Visualize how investigations branch.</div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(148,163,184,.1)">💾</div>
+        <div class="feature-title">Persistent History</div>
+        <div class="feature-desc">All investigations are saved to localStorage and survive page reloads. The sidebar shows every session in chronological order with parent → child indentation. Clear any time.</div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(34,211,238,.07)">🔑</div>
+        <div class="feature-title">Graceful Degradation</div>
+        <div class="feature-desc">Modules without configured API keys return <code style="color:var(--warning)">status: "skipped"</code> instead of failing. Zero config gets you 14+ working modules out of the box.</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── Modules ── -->
+<section>
+  <div class="container">
+    <div class="section-label">// modules</div>
+    <div class="section-title">21 concurrent intelligence modules.</div>
+    <p class="section-desc">
+      Each module is an independent <code style="color:var(--accent)">BaseModule</code> subclass. Add a new source in under 20 lines.
+    </p>
+
+    <div class="module-grid">
+
+      <div class="module-card">
+        <div class="module-name">Email Validation</div>
+        <div class="module-tags">
+          <span class="tag tag-email">email</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Format · MX records · disposable domain · role-account detection</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">Gravatar</div>
+        <div class="module-tags">
+          <span class="tag tag-email">email</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">MD5 hash → profile JSON + avatar URL</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">HaveIBeenPwned</div>
+        <div class="module-tags">
+          <span class="tag tag-breach">breach</span>
+          <span class="key-badge">HIBP_API_KEY</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Breach list with dates, data classes, and pwn count</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">Dehashed</div>
+        <div class="module-tags">
+          <span class="tag tag-breach">breach</span>
+          <span class="tag tag-email">email</span>
+          <span class="tag tag-username">username</span>
+          <span class="key-badge">key</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Full credential breach DB — email, username, phone, name</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">Intelligence X</div>
+        <div class="module-tags">
+          <span class="tag tag-breach">breach</span>
+          <span class="tag tag-domain">domain</span>
+          <span class="key-badge">INTELX_API_KEY</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Dark web, paste, leak, forum, IRC search</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">Hunter.io</div>
+        <div class="module-tags">
+          <span class="tag tag-email">email</span>
+          <span class="tag tag-domain">domain</span>
+          <span class="key-badge">HUNTER_API_KEY</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Domain → employee emails with confidence · email verifier</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">Username Search</div>
+        <div class="module-tags">
+          <span class="tag tag-username">username</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Concurrent HTTP probes across 50+ platforms</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">WHOIS Lookup</div>
+        <div class="module-tags">
+          <span class="tag tag-domain">domain</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Registrar, registrant, dates, name servers</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">DNS Records</div>
+        <div class="module-tags">
+          <span class="tag tag-domain">domain</span>
+          <span class="tag tag-email">email</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">A, AAAA, MX, NS, TXT, CNAME, SOA, CAA via dnspython</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">SSL Certificate</div>
+        <div class="module-tags">
+          <span class="tag tag-domain">domain</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">CN, SANs, issuer, validity dates, chain</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">HTTP Headers</div>
+        <div class="module-tags">
+          <span class="tag tag-domain">domain</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Security header audit with scored rating (HSTS, CSP, X-Frame…)</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">Subdomain Enum</div>
+        <div class="module-tags">
+          <span class="tag tag-domain">domain</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">crt.sh certificate transparency log query</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">Wayback Machine</div>
+        <div class="module-tags">
+          <span class="tag tag-osint">osint</span>
+          <span class="tag tag-domain">domain</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">CDX snapshot timeline · earliest/latest archive dates</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">URLScan.io</div>
+        <div class="module-tags">
+          <span class="tag tag-osint">osint</span>
+          <span class="tag tag-domain">domain</span>
+          <span class="free-badge">free (search)</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Website screenshot URL · threat verdict · scan history</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">VirusTotal</div>
+        <div class="module-tags">
+          <span class="tag tag-threat">threat</span>
+          <span class="tag tag-domain">domain</span>
+          <span class="tag tag-ip">ip</span>
+          <span class="key-badge">VT_API_KEY</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Multi-engine threat analysis · malicious/suspicious votes</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">IP Geolocation</div>
+        <div class="module-tags">
+          <span class="tag tag-ip">ip</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">ip-api.com geo + optional IPInfo token augmentation</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">Reverse IP / ASN</div>
+        <div class="module-tags">
+          <span class="tag tag-ip">ip</span>
+          <span class="tag tag-domain">domain</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">rDNS · BGP/ASN lookup via bgpview.io</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">Shodan</div>
+        <div class="module-tags">
+          <span class="tag tag-ip">ip</span>
+          <span class="free-badge">InternetDB free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Open ports, vulns, tags · full API with key</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">AbuseIPDB</div>
+        <div class="module-tags">
+          <span class="tag tag-ip">ip</span>
+          <span class="key-badge">ABUSEIPDB_KEY</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Confidence score · report count · recent abuse reports</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">Phone Intelligence</div>
+        <div class="module-tags">
+          <span class="tag tag-phone">phone</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">E.164 format · carrier · region · timezone · line type</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-name">Search Intelligence</div>
+        <div class="module-tags">
+          <span class="tag tag-osint">osint</span>
+          <span class="free-badge">free</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">DuckDuckGo dorking with per-type query templates</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── Architecture ── -->
+<section>
+  <div class="container">
+    <div class="section-label">// architecture</div>
+    <div class="section-title">Request → fan-out → stream.</div>
+    <p class="section-desc">
+      A single POST fans out to all applicable modules as concurrent asyncio tasks.
+      Results queue and stream as they complete — no buffering, no batch wait.
+    </p>
+
+    <div class="arch-flow">
+      <div class="arch-step">
+        <div class="arch-num">01</div>
+        <div class="arch-title">Query Detection</div>
+        <div class="arch-desc">Regex + IP parsing classifies email / IP / domain / phone / username / name</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-num">02</div>
+        <div class="arch-title">Module Filter</div>
+        <div class="arch-desc">All 21 modules filtered by <code style="color:var(--accent)">applicable_to</code> query type</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-num">03</div>
+        <div class="arch-title">Concurrent Fan-out</div>
+        <div class="arch-desc">Each module runs as an asyncio.Task pushing to a shared Queue</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-num">04</div>
+        <div class="arch-title">SSE Stream</div>
+        <div class="arch-desc">Results dequeue immediately and emit as named SSE events</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-num">05</div>
+        <div class="arch-title">Entity Extraction</div>
+        <div class="arch-desc">Regex + field-hint walk of all result JSON surfaces emails, IPs, domains, etc.</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-num">06</div>
+        <div class="arch-title">Pivot / Recurse</div>
+        <div class="arch-desc">Each discovered entity becomes a one-click or auto recursive sub-investigation</div>
+      </div>
+    </div>
+
+    <div class="sse-box">
+      <div><span style="color:var(--muted);font-size:11px">// SSE streaming contract — POST /api/v1/search</span></div>
+      <br/>
+      <div><span class="sse-event">event: session_start</span></div>
+      <div><span class="sse-data">data: { query, detected_type, module_count }</span></div>
+      <br/>
+      <div><span class="sse-event">event: module_result</span> <span class="sse-arrow">|</span> <span class="sse-event">module_error</span> <span class="sse-arrow">|</span> <span class="sse-event">module_skipped</span></div>
+      <div><span class="sse-data">data: ModuleResult { module, category, status, data, error, duration }</span></div>
+      <br/>
+      <div><span class="sse-event">event: progress</span></div>
+      <div><span class="sse-data">data: { completed, total, percent }</span></div>
+      <br/>
+      <div><span class="sse-event">event: done</span></div>
+      <div><span class="sse-data">data: { total_modules, successful, failed, duration }</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── Roadmap ── -->
+<section>
+  <div class="container">
+    <div class="section-label">// roadmap</div>
+    <div class="section-title">Where we are. Where we're going.</div>
+    <p class="section-desc">Built in phases — each delivering a complete, usable system before expanding.</p>
+
+    <div class="roadmap-grid">
+
+      <div class="roadmap-card">
+        <div class="roadmap-phase">Phase 1 — Foundation ✓</div>
+        <div class="roadmap-item"><span class="check">✓</span>FastAPI + SSE streaming backend</div>
+        <div class="roadmap-item"><span class="check">✓</span>React + Tailwind dark UI</div>
+        <div class="roadmap-item"><span class="check">✓</span>16 OSINT modules (all free-tier)</div>
+        <div class="roadmap-item"><span class="check">✓</span>Auto query type detection</div>
+        <div class="roadmap-item"><span class="check">✓</span>Docker Compose deployment</div>
+        <div class="roadmap-item"><span class="check">✓</span>Live progress bar with glow</div>
+      </div>
+
+      <div class="roadmap-card">
+        <div class="roadmap-phase">Phase 2 — Intelligence Graph ✓</div>
+        <div class="roadmap-item"><span class="check">✓</span>Entity extraction engine</div>
+        <div class="roadmap-item"><span class="check">✓</span>One-click entity pivot</div>
+        <div class="roadmap-item"><span class="check">✓</span>Recursive auto-investigation</div>
+        <div class="roadmap-item"><span class="check">✓</span>Multi-investigation Zustand store</div>
+        <div class="roadmap-item"><span class="check">✓</span>Investigation graph visualization</div>
+        <div class="roadmap-item"><span class="check">✓</span>localStorage persistence</div>
+      </div>
+
+      <div class="roadmap-card">
+        <div class="roadmap-phase">Phase 3 — Threat Intel + Batch ✓</div>
+        <div class="roadmap-item"><span class="check">✓</span>VirusTotal module</div>
+        <div class="roadmap-item"><span class="check">✓</span>URLScan.io + screenshots</div>
+        <div class="roadmap-item"><span class="check">✓</span>Wayback Machine history</div>
+        <div class="roadmap-item"><span class="check">✓</span>Hunter.io email discovery</div>
+        <div class="roadmap-item"><span class="check">✓</span>Intelligence X dark web</div>
+        <div class="roadmap-item"><span class="check">✓</span>Batch mode (50 targets, CSV)</div>
+        <div class="roadmap-item"><span class="check">✓</span>HTML report generation</div>
+      </div>
+
+      <div class="roadmap-card">
+        <div class="roadmap-phase">Phase 4 — Persistence & Monitoring</div>
+        <div class="roadmap-item"><span class="todo">○</span>SQLite / PostgreSQL backend</div>
+        <div class="roadmap-item"><span class="todo">○</span>Cross-device investigation sync</div>
+        <div class="roadmap-item"><span class="todo">○</span>Target monitoring + re-run diff</div>
+        <div class="roadmap-item"><span class="todo">○</span>Webhook / Slack / Discord alerts</div>
+        <div class="roadmap-item"><span class="todo">○</span>Scheduled investigation jobs</div>
+        <div class="roadmap-item"><span class="todo">○</span>Investigation delta highlighting</div>
+      </div>
+
+      <div class="roadmap-card">
+        <div class="roadmap-phase">Phase 5 — Enterprise</div>
+        <div class="roadmap-item"><span class="todo">○</span>Multi-user auth (API key tiers)</div>
+        <div class="roadmap-item"><span class="todo">○</span>REST API for external integration</div>
+        <div class="roadmap-item"><span class="todo">○</span>OpenSanctions / PEP screening</div>
+        <div class="roadmap-item"><span class="todo">○</span>DNS history + passive DNS</div>
+        <div class="roadmap-item"><span class="todo">○</span>Public records connectors</div>
+        <div class="roadmap-item"><span class="todo">○</span>PDF report with cover page</div>
+      </div>
+
+      <div class="roadmap-card">
+        <div class="roadmap-phase">Phase 6 — Cross-Platform</div>
+        <div class="roadmap-item"><span class="todo">○</span>Tauri desktop shell (offline)</div>
+        <div class="roadmap-item"><span class="todo">○</span>React Native mobile companion</div>
+        <div class="roadmap-item"><span class="todo">○</span>Collaborative sessions (WebSocket)</div>
+        <div class="roadmap-item"><span class="todo">○</span>Plugin / module marketplace</div>
+        <div class="roadmap-item"><span class="todo">○</span>CI/CD asset monitoring</div>
+        <div class="roadmap-item"><span class="todo">○</span>Wayback diff / change detection</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ── -->
+<div class="divider"></div>
+<section class="cta-section">
+  <div class="container">
+    <h2>Start investigating.</h2>
+    <p>Zero required API keys. Clone, install, run. Results in seconds.</p>
+
+    <div class="terminal" style="max-width:580px;margin:0 auto 36px;text-align:left">
+      <div class="terminal-bar">
+        <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+        <span class="terminal-title">quick start</span>
+      </div>
+      <div class="terminal-body" style="font-size:12px">
+        <div><span class="t-prompt">$</span> <span class="t-cmd">git clone https://github.com/daturadev/ICU</span></div>
+        <div><span class="t-prompt">$</span> <span class="t-cmd">cd ICU/backend && pip install -r requirements.txt</span></div>
+        <div><span class="t-prompt">$</span> <span class="t-cmd">uvicorn app.main:app --reload --port 8000</span></div>
+        <br/>
+        <div><span class="t-prompt">$</span> <span class="t-cmd">cd ../frontend && npm install && npm run dev</span></div>
+        <br/>
+        <div><span class="t-out"># → http://localhost:5173</span></div>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <a href="https://github.com/daturadev/ICU" class="btn-primary">★ &nbsp;Star on GitHub</a>
+      <a href="https://github.com/daturadev/ICU/issues" class="btn-ghost">Open an Issue</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer>
+  <div class="container">
+    <p>
+      <span>ICU</span> · Academic / PoC · For authorized research only ·
+      <a href="https://github.com/daturadev/ICU">github.com/daturadev/ICU</a>
+    </p>
+    <p style="margin-top:6px">
+      Do not use for unauthorized surveillance, harassment, or any activity violating applicable law.
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>
